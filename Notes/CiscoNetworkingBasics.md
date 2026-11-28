@@ -74,3 +74,146 @@
 | TCP/IP vs. OSI | TCP/IP has 4 layers (practical internet suite); OSI has 7 layers (reference & troubleshooting model) |
 | Copper vs. Fiber | Copper uses electrical signals (cheaper, shorter range, EMI-sensitive); Fiber uses light (faster/longer range, EMI-immune) |
 | MAC vs. IP (in Access Layer) | MAC identifies local NIC hardware on the LAN segment; IP identifies logical source/destination networks |
+
+## Module 12: Gateways to Other Networks
+
+### Network Boundaries
+
+- **Routers separate local networks (broadcast domains)** and serve as default gateways for hosts sending traffic outside their local subnet.
+- Every router interface connects to a distinct network and must be assigned an IP address belonging to that network's subnet.
+- When a host sends a packet to a remote destination IP, it forwards the Layer 2 frame to its default gateway's MAC address while keeping the destination IP address unchanged.
+
+### Network Address Translation (NAT)
+
+- **Purpose:** Translates internal private IPv4 addresses into public IPv4 addresses before traffic crosses the Internet, conserving public IPv4 address space and hiding internal addressing.
+- The common private IPv4 address ranges (RFC 1918) are **10.0.0.0/8**, **172.16.0.0/12**, and **192.168.0.0/16**.
+- **PAT (Port Address Translation / NAT Overload):** Allows many internal devices to share a single public IPv4 address simultaneously by tracking unique source port numbers in the NAT translation table.
+
+## Module 13: The ARP Process
+
+### MAC and IP Addressing Together
+
+- **IP Address (Layer 3):** Logical end-to-end address used to route packets from the original source to the final destination across networks.
+- **MAC Address (Layer 2):** Physical hardware address used only for hop-by-hop delivery within the local Ethernet network segment.
+
+### How ARP Works
+
+- **ARP (Address Resolution Protocol)** maps a known IPv4 address to an unknown MAC address on the same local network.
+- **ARP Request:** Sent as a Layer 2 broadcast (`FF:FF:FF:FF:FF:FF`) asking "Who has IP X.X.X.X?" Every device on the local LAN receives it.
+- **ARP Reply:** Sent as a unicast directly to the requester, containing the matching MAC address. The mapping is then stored temporarily in the ARP cache (ARP table).
+- If the destination IP is on a remote network, the host uses ARP to find the MAC address of its default gateway—not the remote host.
+
+### Broadcast Containment
+
+- Switches flood Layer 2 broadcasts out all ports in the same VLAN/LAN except the incoming port.
+- Routers do not forward Layer 2 broadcasts across interfaces, so each router interface terminates a separate broadcast domain and contains ARP and broadcast traffic.
+
+## Module 14: Routing Between Networks
+
+### The Need for Routing
+
+- Switches forward frames locally using MAC tables, whereas routers examine destination IP addresses in Layer 3 packets to determine the best path between separate networks.
+- At each router hop, the old Layer 2 frame header and trailer are removed and a new Layer 2 frame is encapsulated for the next link.
+- The Layer 3 source and destination IP addresses remain unchanged unless NAT is applied.
+
+### The Routing Table
+
+- Routers match a destination IP address against network prefixes in their routing table:
+  - **Directly Connected Networks:** Automatically added when an active router interface is configured with an IP address and subnet mask.
+  - **Remote Networks:** Learned manually through static routes or automatically through dynamic routing protocols such as OSPF or EIGRP.
+  - **Default Route (`0.0.0.0/0`):** The "gateway of last resort," used when no more specific route matches the destination IP.
+
+### Creating a LAN (Inter-Network Setup)
+
+- Assign each LAN a unique IP subnet.
+- Connect each LAN switch to a separate router interface.
+- Configure every router interface as the default gateway for the corresponding LAN and assign a matching IP address, subnet mask, and default gateway to each end host.
+
+### Quick Revision Comparison
+
+| Concept | Key Takeaway |
+| --- | --- |
+| ARP Request vs. ARP Reply | Request = Layer 2 broadcast (`FF:FF:FF:FF:FF:FF`); Reply = unicast |
+| Switch vs. Router (Broadcasts) | Switch forwards broadcasts within the LAN; router blocks broadcasts and separates broadcast domains |
+| Local vs. Remote Destination ARP | Local = ARP for destination host MAC; Remote = ARP for default gateway MAC |
+| NAT vs. PAT | NAT maps private-to-public IPs; PAT (NAT Overload) maps multiple private IPs to one public IP using ports |
+
+## Module 15: TCP and UDP
+
+### Transport Layer Role
+
+- Tracks individual conversations between applications on source and destination hosts.
+- Segments application data and assigns source and destination port numbers.
+
+### TCP (Transmission Control Protocol)
+
+- **Connection-oriented:** Establishes a logical session using a three-way handshake (`SYN`, `SYN-ACK`, `ACK`) before sending data and terminates cleanly when finished.
+- **Reliable delivery:** Uses sequence numbers to reorder out-of-order segments and acknowledgments (`ACKs`) to confirm delivery. It retransmits segments when acknowledgments are not received in time.
+- **Flow control:** Uses windowing so a sender does not overwhelm a receiver's buffer.
+- **Best for:** Web browsing, email, file transfers, and applications where accuracy and order matter more than low overhead.
+
+### UDP (User Datagram Protocol)
+
+- **Connectionless:** Sends datagrams without establishing a session, acknowledgments, or guaranteed delivery or ordering.
+- **Low overhead and fast:** Uses a minimal header and has no retransmission delays.
+- **Best for:** Real-time voice/video, live streaming, online gaming, and quick request/response lookups such as DNS.
+
+### Port Numbers
+
+- **Port numbers** are 16-bit numbers (`0–65535`) that identify specific applications or services on a host.
+- **Well-Known Ports (`0–1023`):** Assigned to common server protocols:
+  - HTTP `80`, HTTPS `443`, FTP `20/21`, SSH `22`, Telnet `23`, SMTP `25`, and DNS `53`.
+- **Registered Ports (`1024–49151`):** Assigned to user or application processes.
+- **Dynamic / Ephemeral Ports (`49152–65535`):** Dynamically chosen by clients as source ports for outgoing sessions.
+
+## Module 16: Application Layer Services
+
+### The Client-Server Relationship
+
+- Clients initiate requests for data or services.
+- Servers listen on known ports and respond with the requested resources or services.
+- Network application services format and exchange data between applications, often using HTTP, DNS, DHCP, FTP, SSH, and email protocols.
+
+### Domain Name System (DNS)
+
+- DNS translates human-readable domain names such as `example.com` into numerical IP addresses (IPv4/IPv6) using a hierarchical system of name servers.
+
+### Web Clients and Servers
+
+- **HTTP (Hypertext Transfer Protocol):** Transfers web content between browsers and web servers, typically over TCP port `80`.
+- **HTTPS:** Encrypts HTTP traffic using TLS/SSL, typically over TCP port `443`, for confidentiality and server authentication.
+
+### FTP Clients and Servers
+
+- **FTP (File Transfer Protocol):** Transfers files between client and server over TCP ports `20` and `21`.
+- FTP is unencrypted by default; SFTP or FTPS add security.
+
+### Virtual Terminals
+
+- **SSH (Secure Shell):** Provides encrypted remote command-line access and authentication, typically over TCP port `22`. It is preferred over Telnet.
+- **Telnet:** Provides remote command-line access with plain-text traffic over TCP port `23` and is insecure for production networks.
+
+### Email and Messaging
+
+- **SMTP (Simple Mail Transfer Protocol):** Sends outbound mail from a client to a mail server and relays mail between servers, typically over TCP port `25` or submission ports.
+- **POP3 (Post Office Protocol v3):** Downloads email messages from a mail server to a client, often removing them from the server by default.
+- **IMAP (Internet Message Access Protocol):** Synchronizes and manages email folders directly on the mail server across multiple devices.
+
+## Module 17: Network Testing Utilities
+
+### Troubleshooting Commands
+
+- **`ipconfig` (Windows) / `ifconfig` or `ip addr` (Linux/macOS):** Displays local host IP configuration, including IPv4/IPv6 addresses, subnet masks, and default gateway.
+- **`ping`:** Uses ICMP echo requests and echo replies to test Layer 3 reachability between hosts and measure round-trip time (RTT) and packet loss.
+- **`tracert` (Windows) / `traceroute` (Linux/macOS):** Displays each router hop along the path from source to destination by incrementing TTL or hop limits.
+- **`nslookup` / `dig`:** Queries DNS servers to resolve domain names to IP addresses and vice versa, or to diagnose name-resolution issues.
+- **`netstat`:** Shows active network connections, listening ports, and protocol statistics on a host.
+
+### Quick Revision Comparison
+
+| Concept | Key Takeaway |
+| --- | --- |
+| TCP vs. UDP | TCP = connection-oriented, reliable, ordered, flow-controlled; UDP = connectionless, fast, low overhead, best-effort |
+| SSH vs. Telnet | Both provide remote CLI access; SSH encrypts traffic (port 22), Telnet is unencrypted (port 23) |
+| SMTP vs. POP3 / IMAP | SMTP sends/routes email; POP3 downloads mail (often locally), IMAP syncs mail on the server |
+| ping vs. tracert | ping tests end-to-end reachability and latency; tracert maps intermediate router hops along the path |
